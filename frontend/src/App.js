@@ -26,26 +26,27 @@ export default function App() {
   }, []);
 
   const captureFromWebcam = async () => {
-    const canvas = document.createElement("canvas");
-    canvas.width = videoRef.current.videoWidth;
-    canvas.height = videoRef.current.videoHeight;
-    const ctx = canvas.getContext("2d");
-    ctx.drawImage(videoRef.current, 0, 0);
-    const dataUrl = canvas.toDataURL("image/jpeg");
+  const canvas = document.createElement("canvas");
+  canvas.width = videoRef.current.videoWidth;
+  canvas.height = videoRef.current.videoHeight;
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(videoRef.current, 0, 0);
+  const dataUrl = canvas.toDataURL("image/jpeg");
 
-    setImagePreview(dataUrl);
-    setLoading(true);
+  setImagePreview(dataUrl);
+  setLoading(true);
 
-    const res = await fetch("http://localhost:8000/capture/", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ image: dataUrl })
-    });
+  const res = await fetch("http://localhost:8000/capture/", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ image: dataUrl, feature: feature })
+  });
 
-    const data = await res.json();
-    setResult(data.result);
-    setLoading(false);
-  };
+  const data = await res.json();
+  setResult(data.result);
+  setLoading(false);
+};
+
 
   const handleFileChange = (e) => {
     const file = e.target.files[0];
@@ -144,8 +145,10 @@ function ChatBot() {
   };
 
   const handleSpeak = async () => {
-    if (!response) return;
-    const audio = new Audio(`https://api.elevenlabs.io/v1/text-to-speech/EXAVITQu4vr4xnSDxMaL`, {
+  if (!response) return;
+
+  try {
+    const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/EXAVITQu4vr4xnSDxMaL`, {
       method: 'POST',
       headers: {
         'Accept': 'audio/mpeg',
@@ -154,8 +157,21 @@ function ChatBot() {
       },
       body: JSON.stringify({ text: response })
     });
+
+    if (!res.ok) {
+      throw new Error('Failed to fetch audio.');
+    }
+
+    const audioBlob = await res.blob();
+    const audioUrl = URL.createObjectURL(audioBlob);
+    const audio = new Audio(audioUrl);
     audio.play();
-  };
+  } catch (err) {
+    console.error(err);
+    alert('Failed to play audio.');
+  }
+};
+
 
   useEffect(() => {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
