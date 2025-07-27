@@ -7,6 +7,51 @@ export default function App() {
   const [result, setResult] = useState("");
   const [loading, setLoading] = useState(false);
   const [imagePreview, setImagePreview] = useState(null);
+  const [weatherData, setWeatherData] = useState(null);
+
+  const videoRef = useRef();
+
+  useEffect(() => {
+    navigator.mediaDevices.getUserMedia({ video: true })
+      .then(stream => {
+        videoRef.current.srcObject = stream;
+      })
+      .catch(() => {
+        alert("⚠️ Webcam not accessible. Please check permissions or device.");
+      });
+
+    fetch("http://localhost:8000/weather/")
+      .then(res => res.json())
+      .then(data => setWeatherData(data));
+  }, []);
+
+  const captureFromWebcam = async () => {
+    const canvas = document.createElement("canvas");
+    canvas.width = videoRef.current.videoWidth;
+    canvas.height = videoRef.current.videoHeight;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(videoRef.current, 0, 0);
+    const dataUrl = canvas.toDataURL("image/jpeg");
+
+    setImagePreview(dataUrl);
+    setLoading(true);
+
+    const res = await fetch("http://localhost:8000/capture/", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ image: dataUrl })
+    });
+
+    const data = await res.json();
+    setResult(data.result);
+    setLoading(false);
+  };
+
+  const handleFileChange = (e) => {
+    const file = e.target.files[0];
+    setSelectedFile(file);
+    setImagePreview(URL.createObjectURL(file));
+  };
 
   const handleUpload = async () => {
     if (!selectedFile) return alert("Please upload a file first.");
@@ -32,13 +77,6 @@ export default function App() {
     setLoading(false);
   };
 
-  const handleFileChange = (e) => {
-    const file = e.target.files[0];
-    setSelectedFile(file);
-    if (file) setImagePreview(URL.createObjectURL(file));
-    else setImagePreview(null);
-  };
-
   return (
     <div className="App">
       <h1>EcoScan 🌱</h1>
@@ -51,9 +89,13 @@ export default function App() {
         </select>
 
         <input type="file" onChange={handleFileChange} />
-
         <button onClick={handleUpload} disabled={loading}>
-          {loading ? 'Analyzing...' : 'Analyze'}
+          {loading ? 'Analyzing...' : 'Analyze File'}
+        </button>
+
+        <video ref={videoRef} autoPlay playsInline muted className="webcam-feed" />
+        <button onClick={captureFromWebcam} disabled={loading}>
+          {loading ? 'Analyzing...' : 'Capture From Webcam'}
         </button>
       </div>
 
@@ -66,6 +108,15 @@ export default function App() {
       {result && (
         <div className="result-container">
           <div dangerouslySetInnerHTML={{ __html: result }} />
+        </div>
+      )}
+
+      {weatherData && (
+        <div className="weather-box">
+          <p><strong>Weather:</strong> {weatherData.icon} {weatherData.description}</p>
+          <p><strong>Temperature:</strong> {weatherData.temperature}°C</p>
+          <p><strong>Moisture:</strong> {weatherData.moisture}</p>
+          <p><strong>Advice:</strong> {weatherData.recommendation}</p>
         </div>
       )}
 
@@ -94,25 +145,15 @@ function ChatBot() {
 
   const handleSpeak = async () => {
     if (!response) return;
-
-    const elevenApiKey = 'YOUR_ELEVENLABS_API_KEY';
-    const voiceId = 'EXAVITQu4vr4xnSDxMaL';
-
-    const ttsResponse = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}`, {
+    const audio = new Audio(`https://api.elevenlabs.io/v1/text-to-speech/EXAVITQu4vr4xnSDxMaL`, {
       method: 'POST',
       headers: {
         'Accept': 'audio/mpeg',
         'Content-Type': 'application/json',
-        'xi-api-key': elevenApiKey
+        'xi-api-key': 'YOUR_ELEVENLABS_API_KEY'
       },
-      body: JSON.stringify({
-        text: response,
-        voice_settings: { stability: 0.75, similarity_boost: 0.75 }
-      })
+      body: JSON.stringify({ text: response })
     });
-
-    const blob = await ttsResponse.blob();
-    const audio = new Audio(URL.createObjectURL(blob));
     audio.play();
   };
 
@@ -134,7 +175,6 @@ function ChatBot() {
 
       recognition.onerror = () => setListening(false);
       recognition.onend = () => setListening(false);
-
       recognitionRef.current = recognition;
     }
   }, []);
@@ -153,14 +193,12 @@ function ChatBot() {
   return (
     <div className="chatbox">
       <h2>EcoChat 💬</h2>
-
       <textarea
         placeholder="Ask anything about sustainability..."
         value={input}
         rows={3}
         onChange={(e) => setInput(e.target.value)}
       />
-
       <div className="chatbox-buttons">
         <button onClick={handleSend}>Ask</button>
         <button onClick={toggleListening}>
@@ -168,7 +206,6 @@ function ChatBot() {
         </button>
         <button onClick={handleSpeak}>🔊 Speak Out</button>
       </div>
-
       {response && (
         <div className="result-container" style={{ marginTop: '1rem' }}>
           {response}

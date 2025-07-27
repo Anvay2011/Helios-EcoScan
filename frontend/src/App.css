@@ -99,3 +99,22 @@ textarea {
   width: 100%;
   resize: none;
 }
+
+.webcam-feed {
+  margin-top: 1rem;
+  width: 300px;
+  border-radius: 12px;
+  border: 2px solid #ccc;
+}
+
+.weather-box {
+  background: #f0fdf4;
+  margin-top: 2rem;
+  padding: 1rem;
+  border-radius: 12px;
+  max-width: 600px;
+  margin-left: auto;
+  margin-right: auto;
+  border: 1px solid #c6f6d5;
+  text-align: left;
+}
