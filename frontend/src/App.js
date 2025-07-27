@@ -55,28 +55,31 @@ export default function App() {
   };
 
   const handleUpload = async () => {
-    if (!selectedFile) return alert("Please upload a file first.");
+  if (!selectedFile) return alert("Please upload a file first.");
 
-    const formData = new FormData();
-    formData.append("file", selectedFile);
-    formData.append("feature", feature);
+  const formData = new FormData();
+  formData.append("file", selectedFile);
+  formData.append("feature", feature);
 
-    setLoading(true);
+  setLoading(true);
 
-    try {
-      const res = await fetch('http://localhost:8000/analyze/', {
-        method: 'POST',
-        body: formData
-      });
+  try {
+    const res = await fetch('http://localhost:8000/analyze/', {
+      method: 'POST',
+      body: formData
+    });
 
-      const data = await res.json();
-      setResult(data.result);
-    } catch (err) {
-      setResult("Error processing image.");
-    }
+    const data = await res.json();
+    setResult(data.result);
+  } catch (err) {
+    setResult("Error processing image.");
+  }
 
-    setLoading(false);
-  };
+  setLoading(false);
+  fileInputRef.current.value = null;
+  setSelectedFile(null);
+  setImagePreview(null);
+};
 
   return (
     <div className="App">
@@ -133,16 +136,18 @@ function ChatBot() {
   const recognitionRef = useRef(null);
 
   const handleSend = async () => {
-    if (!input.trim()) return alert("Type or speak something first.");
-    const res = await fetch('http://localhost:8000/chat/', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: input })
-    });
+  if (!input.trim()) return alert("Type or speak something first.");
+  const res = await fetch('http://localhost:8000/chat/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ message: input })
+  });
 
-    const data = await res.json();
-    setResponse(data.result);
-  };
+  const data = await res.json();
+  setResponse(data.result);
+  setInput('');  // 👉 clears the textbox!
+};
+
 
   const handleSpeak = async () => {
   if (!response) return;
