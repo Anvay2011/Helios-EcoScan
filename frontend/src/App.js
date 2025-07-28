@@ -10,6 +10,7 @@ export default function App() {
   const [weatherData, setWeatherData] = useState(null);
 
   const videoRef = useRef();
+  const fileInputRef = useRef(null); // ✅ fix added
 
   useEffect(() => {
     navigator.mediaDevices.getUserMedia({ video: true })
@@ -26,27 +27,26 @@ export default function App() {
   }, []);
 
   const captureFromWebcam = async () => {
-  const canvas = document.createElement("canvas");
-  canvas.width = videoRef.current.videoWidth;
-  canvas.height = videoRef.current.videoHeight;
-  const ctx = canvas.getContext("2d");
-  ctx.drawImage(videoRef.current, 0, 0);
-  const dataUrl = canvas.toDataURL("image/jpeg");
+    const canvas = document.createElement("canvas");
+    canvas.width = videoRef.current.videoWidth;
+    canvas.height = videoRef.current.videoHeight;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(videoRef.current, 0, 0);
+    const dataUrl = canvas.toDataURL("image/jpeg");
 
-  setImagePreview(dataUrl);
-  setLoading(true);
+    setImagePreview(dataUrl);
+    setLoading(true);
 
-  const res = await fetch("http://localhost:8000/capture/", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ image: dataUrl, feature: feature })
-  });
+    const res = await fetch("http://localhost:8000/capture/", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ image: dataUrl, feature: feature })
+    });
 
-  const data = await res.json();
-  setResult(data.result);
-  setLoading(false);
-};
-
+    const data = await res.json();
+    setResult(data.result);
+    setLoading(false);
+  };
 
   const handleFileChange = (e) => {
     const file = e.target.files[0];
@@ -55,31 +55,31 @@ export default function App() {
   };
 
   const handleUpload = async () => {
-  if (!selectedFile) return alert("Please upload a file first.");
+    if (!selectedFile) return alert("Please upload a file first.");
 
-  const formData = new FormData();
-  formData.append("file", selectedFile);
-  formData.append("feature", feature);
+    const formData = new FormData();
+    formData.append("file", selectedFile);
+    formData.append("feature", feature);
 
-  setLoading(true);
+    setLoading(true);
 
-  try {
-    const res = await fetch('http://localhost:8000/analyze/', {
-      method: 'POST',
-      body: formData
-    });
+    try {
+      const res = await fetch('http://localhost:8000/analyze/', {
+        method: 'POST',
+        body: formData
+      });
 
-    const data = await res.json();
-    setResult(data.result);
-  } catch (err) {
-    setResult("Error processing image.");
-  }
+      const data = await res.json();
+      setResult(data.result);
+    } catch (err) {
+      setResult("Error processing image.");
+    }
 
-  setLoading(false);
-  fileInputRef.current.value = null;
-  setSelectedFile(null);
-  setImagePreview(null);
-};
+    setLoading(false);
+    fileInputRef.current.value = null;
+    setSelectedFile(null);
+    setImagePreview(null);
+  };
 
   return (
     <div className="App">
@@ -92,7 +92,7 @@ export default function App() {
           <option value="product">📦 Product Check</option>
         </select>
 
-        <input type="file" onChange={handleFileChange} />
+        <input type="file" ref={fileInputRef} onChange={handleFileChange} />
         <button onClick={handleUpload} disabled={loading}>
           {loading ? 'Analyzing...' : 'Analyze File'}
         </button>
@@ -136,47 +136,45 @@ function ChatBot() {
   const recognitionRef = useRef(null);
 
   const handleSend = async () => {
-  if (!input.trim()) return alert("Type or speak something first.");
-  const res = await fetch('http://localhost:8000/chat/', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ message: input })
-  });
-
-  const data = await res.json();
-  setResponse(data.result);
-  setInput('');  // 👉 clears the textbox!
-};
-
-
-  const handleSpeak = async () => {
-  if (!response) return;
-
-  try {
-    const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/EXAVITQu4vr4xnSDxMaL`, {
+    if (!input.trim()) return alert("Type or speak something first.");
+    const res = await fetch('http://localhost:8000/chat/', {
       method: 'POST',
-      headers: {
-        'Accept': 'audio/mpeg',
-        'Content-Type': 'application/json',
-        'xi-api-key': 'YOUR_ELEVENLABS_API_KEY'
-      },
-      body: JSON.stringify({ text: response })
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: input })
     });
 
-    if (!res.ok) {
-      throw new Error('Failed to fetch audio.');
+    const data = await res.json();
+    setResponse(data.result);
+    setInput('');  // 👉 clears the textbox!
+  };
+
+  const handleSpeak = async () => {
+    if (!response) return;
+
+    try {
+      const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/EXAVITQu4vr4xnSDxMaL`, {
+        method: 'POST',
+        headers: {
+          'Accept': 'audio/mpeg',
+          'Content-Type': 'application/json',
+          'xi-api-key': 'YOUR_ELEVENLABS_API_KEY'
+        },
+        body: JSON.stringify({ text: response })
+      });
+
+      if (!res.ok) {
+        throw new Error('Failed to fetch audio.');
+      }
+
+      const audioBlob = await res.blob();
+      const audioUrl = URL.createObjectURL(audioBlob);
+      const audio = new Audio(audioUrl);
+      audio.play();
+    } catch (err) {
+      console.error(err);
+      alert('Failed to play audio.');
     }
-
-    const audioBlob = await res.blob();
-    const audioUrl = URL.createObjectURL(audioBlob);
-    const audio = new Audio(audioUrl);
-    audio.play();
-  } catch (err) {
-    console.error(err);
-    alert('Failed to play audio.');
-  }
-};
-
+  };
 
   useEffect(() => {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -223,7 +221,7 @@ function ChatBot() {
       <div className="chatbox-buttons">
         <button onClick={handleSend}>Ask</button>
         <button onClick={toggleListening}>
-          {listening ? '🛑 Stop Listening' : '🎙 Start Listening'}
+          {listening ? '🛑 Stop Listening' : '🎧 Start Listening'}
         </button>
         <button onClick={handleSpeak}>🔊 Speak Out</button>
       </div>
