@@ -9,8 +9,8 @@ import re
 import base64
 import requests
 import threading
-import serial
-import serial.tools.list_ports
+import asyncio
+from bleak import BleakClient
 import logging
 
 app = FastAPI()
@@ -41,37 +41,36 @@ app.add_middleware(RequestLoggerMiddleware)
 ai.configure(api_key="YOUR_GEMINI_API_KEY")
 model = ai.GenerativeModel("gemini-2.5-pro")
 
-soil_moisture = 1500  # mock
+# BLE soil moisture setup
+esp32_mac = "68:25:DD:32:09:B6"  # Replace with your ESP32 MAC
+characteristic_uuid = "beb5483e-36e1-4688-b7f5-ea07361b26a8"
+soil_moisture = 1500  # default mock value
 
-# Serial port reader
-def find_serial_port():
-    ports = serial.tools.list_ports.comports()
-    for port in ports:
-        if "USB" in port.description or "Serial" in port.description:
-            return port.device
-    return None
-
-def read_serial_loop():
+def notification_handler(sender, data):
     global soil_moisture
-    port = find_serial_port()
-    if not port:
-        print("⚠️ No serial device found. Using mock data.")
-        return
     try:
-        ser = serial.Serial(port, 115200)
-        print(f"✅ Serial connected: {port}")
-        while True:
-            if ser.in_waiting > 0:
-                line = ser.readline().decode('utf-8').strip()
-                print(f"Serial Received: {line}")
-                try:
-                    soil_moisture = int(line)
-                except ValueError:
-                    print("Invalid value received from serial.")
-    except serial.SerialException as e:
-        print(f"Serial error: {e}")
+        decoded = data.decode().strip()
+        print(f"🔵 BLE Received: {decoded}")
+        soil_moisture = int(decoded)
+    except Exception as e:
+        print(f"❌ BLE data error: {e}")
 
-threading.Thread(target=read_serial_loop, daemon=True).start()
+async def connect_ble():
+    try:
+        async with BleakClient(esp32_mac) as client:
+            print(f"✅ Connected to ESP32 ({esp32_mac})")
+            await client.start_notify(characteristic_uuid, notification_handler)
+            while True:
+                await asyncio.sleep(1)
+    except Exception as e:
+        print(f"⚠️ BLE connection error: {e}")
+
+def start_ble_loop():
+    loop = asyncio.new_event_loop()
+    asyncio.set_event_loop(loop)
+    loop.run_until_complete(connect_ble())
+
+threading.Thread(target=start_ble_loop, daemon=True).start()
 
 # Weather API fetch
 def get_weather_by_coordinates(api_key, lat, lon):
@@ -94,21 +93,21 @@ def get_weather_by_coordinates(api_key, lat, lon):
 def create_plant_prompt(moisture, temp, humidity, wind):
     return (
         f"Tell me the scientific and common name of this plant. "
-                    f"Then, based on these conditions: "
-                    f"Weather stats (Temperature, Humidity, Wind Speed(m/s)): {[temp,humidity,wind]}, "
-                    f"Soil Moisture (0-4095): {moisture}, "
-                    f"Suggest the following:\n"
-                    f"1) How frequently and how much to water the plant.\n"
-                    f"2) Recommended soil type.\n"
-                    f"3) Extra care tips.\n"
-                    f"4) If there is any disease.\n"
-                    f"Respond in this format and keep it conscise:\n"
-                    f"* **Name:** Common Name (Scientifically Known as)\n"
-                    f"* **Soil Moisture:**\n* **Temperature:**\n* **Humidity:**\n* **Wind Speed:**\n"
-                    f"* **Frequency of Watering:**\n* **Soil Type:**\n* **Tips:**\n* **Disease:**"
+        f"Then, based on these conditions: "
+        f"Weather stats (Temperature, Humidity, Wind Speed(m/s)): {[temp,humidity,wind]}, "
+        f"Soil Moisture (0-4095): {moisture}, "
+        f"Suggest the following:\n"
+        f"1) How frequently and how much to water the plant.\n"
+        f"2) Recommended soil type.\n"
+        f"3) Extra care tips.\n"
+        f"4) If there is any disease.\n"
+        f"Respond in this format and keep it conscise:\n"
+        f"* **Name:** Common Name (Scientifically Known as)\n"
+        f"* **Soil Moisture:**\n* **Temperature:**\n* **Humidity:**\n* **Wind Speed:**\n"
+        f"* **Frequency of Watering:**\n* **Soil Type:**\n* **Tips:**\n* **Disease:**"
     )
 
-# Plant output clean (multi-line)
+# Plant output clean
 def clean_gemini_response(raw):
     raw = raw.strip()
     formatted = re.sub(r'\*{1,2}\s*([^\*\n]+?):\s*\*{1,2}', r'\n\1:', raw)
@@ -120,15 +119,14 @@ def clean_gemini_response(raw):
 def clean_gemini_response_html(raw):
     return clean_gemini_response(raw).replace('\n', '<br>')
 
-# Short output clean for bill/product/chat
 def clean_response(text):
     text = re.sub(r'[#*\-`]', '', text)
     text = text.replace('\n\n', '\n').strip()
     lines = text.splitlines()
     cleaned = [line.strip() for line in lines if line.strip()]
-    return '\n'.join(cleaned[:6])  # limit to 6 lines
+    return '\n'.join(cleaned[:6])
 
-# Webcam image capture handler (plant only)
+# Webcam image handler
 @app.post("/capture/")
 async def analyze_webcam(request: Request):
     data = await request.json()
@@ -176,8 +174,7 @@ async def analyze_webcam(request: Request):
     reply = clean_response(response.text)
     return {"result": reply}
 
-
-# File upload analyzer for all features
+# File upload analyzer
 @app.post("/analyze/")
 async def analyze_image(feature: str = Form(...), file: UploadFile = File(...)):
     contents = await file.read()
@@ -218,7 +215,7 @@ async def analyze_image(feature: str = Form(...), file: UploadFile = File(...)):
     reply = clean_response(response.text)
     return {"result": reply}
 
-# Weather widget unchanged
+# Weather widget
 @app.get("/weather/")
 def get_weather_data():
     lat, lon = 12.9716, 77.5946
@@ -254,7 +251,7 @@ def get_weather_data():
         "recommendation": recommendation
     }
 
-# Chat unchanged, uses short clean
+# Sustainability chat
 @app.post("/chat/")
 async def chat(request: Request):
     data = await request.json()
