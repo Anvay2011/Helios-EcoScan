@@ -6,115 +6,82 @@ body {
 
 .App {
   text-align: center;
-  padding: 2rem;
-  color: #333;
+  padding: 1rem;
 }
 
-h1 {
-  font-size: 3rem;
-  color: #2f855a;
-  margin-bottom: 1.5rem;
-}
-
-.form-group {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-}
-
-select, input[type="file"], button, textarea {
-  font-size: 1rem;
-  padding: 0.6rem 1rem;
-  margin: 0.5rem 0;
-  border-radius: 8px;
-  border: 1px solid #ccc;
-  width: 100%;
-  max-width: 400px;
-  box-sizing: border-box;
-}
-
-button {
-  cursor: pointer;
-  background-color: #38a169;
+.app-header {
+  background: linear-gradient(90deg, #38a169, #2f855a);
+  padding: 1rem;
   color: white;
+  border-radius: 0 0 20px 20px;
+  margin-bottom: 1rem;
+}
+
+.tab-nav button {
+  background: transparent;
   border: none;
+  color: white;
+  font-size: 1rem;
+  margin: 0 0.5rem;
+  padding: 0.5rem 1rem;
+  cursor: pointer;
   transition: background 0.3s ease;
 }
 
-button:hover {
-  background-color: #2f855a;
+.tab-nav button.active {
+  background: rgba(255,255,255,0.2);
+  border-radius: 8px;
 }
 
-button:disabled {
-  background-color: #9ae6b4;
-  cursor: not-allowed;
+.card {
+  background: white;
+  padding: 1.5rem;
+  border-radius: 12px;
+  max-width: 700px;
+  margin: auto;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.1);
 }
 
-.image-preview {
-  margin-top: 2rem;
-  display: flex;
-  justify-content: center;
+.loader {
+  border: 4px solid #f3f3f3;
+  border-top: 4px solid #38a169;
+  border-radius: 50%;
+  width: 18px;
+  height: 18px;
+  animation: spin 1s linear infinite;
+  display: inline-block;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
 }
 
 .image-preview img {
   max-width: 300px;
   border-radius: 12px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
-  border: 1px solid #ddd;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.15);
 }
 
 .result-container {
-  background: white;
-  padding: 1.5rem;
-  margin-top: 1rem;
+  background: #f9fafb;
+  padding: 1rem;
   border-radius: 12px;
-  max-width: 600px;
-  margin-left: auto;
-  margin-right: auto;
-  text-align: left;
-  box-shadow: 0 0 15px rgba(0,0,0,0.1);
-}
-
-.chatbox {
-  background: white;
-  margin-top: 2rem;
-  padding: 1.5rem;
-  border-radius: 12px;
-  max-width: 600px;
-  margin-left: auto;
-  margin-right: auto;
-  box-shadow: 0 0 15px rgba(0,0,0,0.1);
-}
-
-.chatbox-buttons {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
   margin-top: 1rem;
-  justify-content: center;
-}
-
-textarea {
-  width: 100%;
-  resize: none;
-}
-
-.webcam-feed {
-  margin-top: 1rem;
-  width: 300px;
-  border-radius: 12px;
-  border: 2px solid #ccc;
 }
 
 .weather-box {
   background: #f0fdf4;
-  margin-top: 2rem;
   padding: 1rem;
   border-radius: 12px;
-  max-width: 600px;
-  margin-left: auto;
-  margin-right: auto;
   border: 1px solid #c6f6d5;
   text-align: left;
+  margin-top: 1rem;
+}
+
+.history-item {
+  background: #f8f9fa;
+  padding: 1rem;
+  border-radius: 8px;
+  margin-bottom: 1rem;
 }

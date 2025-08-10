@@ -8,9 +8,11 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [imagePreview, setImagePreview] = useState(null);
   const [weatherData, setWeatherData] = useState(null);
+  const [tab, setTab] = useState("scan");
+  const [history, setHistory] = useState([]);
 
   const videoRef = useRef();
-  const fileInputRef = useRef(null); // ✅ fix added
+  const fileInputRef = useRef(null);
 
   useEffect(() => {
     navigator.mediaDevices.getUserMedia({ video: true })
@@ -24,7 +26,16 @@ export default function App() {
     fetch("http://localhost:8000/weather/")
       .then(res => res.json())
       .then(data => setWeatherData(data));
+
+    const storedHistory = JSON.parse(localStorage.getItem("ecoScanHistory") || "[]");
+    setHistory(storedHistory);
   }, []);
+
+  const saveToHistory = (entry) => {
+    const updated = [entry, ...history];
+    setHistory(updated);
+    localStorage.setItem("ecoScanHistory", JSON.stringify(updated));
+  };
 
   const captureFromWebcam = async () => {
     const canvas = document.createElement("canvas");
@@ -45,6 +56,7 @@ export default function App() {
 
     const data = await res.json();
     setResult(data.result);
+    saveToHistory({ date: new Date().toLocaleString(), feature, result: data.result });
     setLoading(false);
   };
 
@@ -71,6 +83,7 @@ export default function App() {
 
       const data = await res.json();
       setResult(data.result);
+      saveToHistory({ date: new Date().toLocaleString(), feature, result: data.result });
     } catch (err) {
       setResult("Error processing image.");
     }
@@ -83,48 +96,71 @@ export default function App() {
 
   return (
     <div className="App">
-      <h1>EcoScan 🌱</h1>
+      <header className="app-header">
+        <h1>EcoScan 🌱</h1>
+        <nav className="tab-nav">
+          <button onClick={() => setTab("scan")} className={tab === "scan" ? "active" : ""}>Scan</button>
+          <button onClick={() => setTab("history")} className={tab === "history" ? "active" : ""}>History</button>
+          <button onClick={() => setTab("chat")} className={tab === "chat" ? "active" : ""}>EcoChat</button>
+        </nav>
+      </header>
 
-      <div className="form-group">
-        <select value={feature} onChange={e => setFeature(e.target.value)}>
-          <option value="plant">🌿 Plant Care</option>
-          <option value="bill">🧾 Bill Check</option>
-          <option value="product">📦 Product Check</option>
-        </select>
+      {tab === "scan" && (
+        <div className="form-group card">
+          <select value={feature} onChange={e => setFeature(e.target.value)}>
+            <option value="plant">🌿 Plant Care</option>
+            <option value="bill">🧾 Bill Check</option>
+            <option value="product">📦 Product Check</option>
+          </select>
 
-        <input type="file" ref={fileInputRef} onChange={handleFileChange} />
-        <button onClick={handleUpload} disabled={loading}>
-          {loading ? 'Analyzing...' : 'Analyze File'}
-        </button>
+          <input type="file" ref={fileInputRef} onChange={handleFileChange} />
+          <button onClick={handleUpload} disabled={loading}>
+            {loading ? <div className="loader"></div> : 'Analyze File'}
+          </button>
 
-        <video ref={videoRef} autoPlay playsInline muted className="webcam-feed" />
-        <button onClick={captureFromWebcam} disabled={loading}>
-          {loading ? 'Analyzing...' : 'Capture From Webcam'}
-        </button>
-      </div>
+          <video ref={videoRef} autoPlay playsInline muted className="webcam-feed" />
+          <button onClick={captureFromWebcam} disabled={loading}>
+            {loading ? <div className="loader"></div> : 'Capture From Webcam'}
+          </button>
 
-      {imagePreview && (
-        <div className="image-preview">
-          <img src={imagePreview} alt="Preview" />
+          {imagePreview && (
+            <div className="image-preview">
+              <img src={imagePreview} alt="Preview" />
+            </div>
+          )}
+
+          {result && (
+            <div className="result-container">
+              <div dangerouslySetInnerHTML={{ __html: result }} />
+            </div>
+          )}
+
+          {weatherData && (
+            <div className="weather-box">
+              <p><strong>Weather:</strong> {weatherData.icon} {weatherData.description}</p>
+              <p><strong>Temperature:</strong> {weatherData.temperature}°C</p>
+              <p><strong>Moisture:</strong> {weatherData.moisture}</p>
+              <p><strong>Advice:</strong> {weatherData.recommendation}</p>
+            </div>
+          )}
         </div>
       )}
 
-      {result && (
-        <div className="result-container">
-          <div dangerouslySetInnerHTML={{ __html: result }} />
+      {tab === "history" && (
+        <div className="card">
+          <h2>Scan History 📜</h2>
+          {history.length === 0 && <p>No scans yet.</p>}
+          {history.map((h, i) => (
+            <div key={i} className="history-item">
+              <p><strong>{h.date}</strong> — {h.feature}</p>
+              <div dangerouslySetInnerHTML={{ __html: h.result }} />
+              <hr />
+            </div>
+          ))}
         </div>
       )}
 
-      {weatherData && (
-        <div className="weather-box">
-          <p><strong>Weather:</strong> {weatherData.icon} {weatherData.description}</p>
-          <p><strong>Temperature:</strong> {weatherData.temperature}°C</p>
-          <p><strong>Moisture:</strong> {weatherData.moisture}</p>
-          <p><strong>Advice:</strong> {weatherData.recommendation}</p>
-        </div>
-      )}
-
-      <ChatBot />
+      {tab === "chat" && <ChatBot />}
     </div>
   );
 }
@@ -145,35 +181,7 @@ function ChatBot() {
 
     const data = await res.json();
     setResponse(data.result);
-    setInput('');  // 👉 clears the textbox!
-  };
-
-  const handleSpeak = async () => {
-    if (!response) return;
-
-    try {
-      const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/EXAVITQu4vr4xnSDxMaL`, {
-        method: 'POST',
-        headers: {
-          'Accept': 'audio/mpeg',
-          'Content-Type': 'application/json',
-          'xi-api-key': 'YOUR_ELEVENLABS_API_KEY'
-        },
-        body: JSON.stringify({ text: response })
-      });
-
-      if (!res.ok) {
-        throw new Error('Failed to fetch audio.');
-      }
-
-      const audioBlob = await res.blob();
-      const audioUrl = URL.createObjectURL(audioBlob);
-      const audio = new Audio(audioUrl);
-      audio.play();
-    } catch (err) {
-      console.error(err);
-      alert('Failed to play audio.');
-    }
+    setInput('');
   };
 
   useEffect(() => {
@@ -210,7 +218,7 @@ function ChatBot() {
   };
 
   return (
-    <div className="chatbox">
+    <div className="chatbox card">
       <h2>EcoChat 💬</h2>
       <textarea
         placeholder="Ask anything about sustainability..."
@@ -223,7 +231,6 @@ function ChatBot() {
         <button onClick={toggleListening}>
           {listening ? '🛑 Stop Listening' : '🎧 Start Listening'}
         </button>
-        <button onClick={handleSpeak}>🔊 Speak Out</button>
       </div>
       {response && (
         <div className="result-container" style={{ marginTop: '1rem' }}>
