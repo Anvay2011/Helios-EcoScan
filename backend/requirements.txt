@@ -1,0 +1,11 @@
+fastapi
+uvicorn
+pillow
+google-generativeai
+requests
+bleak
+apscheduler
+dateparser
+twilio
+python-dotenv
+python-multipart
