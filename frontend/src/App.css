@@ -1,7 +1,6 @@
 /* ========== GLOBAL STYLES ========== */
 * {
   box-sizing: border-box;
-  transition: all 0.25s ease-in-out;
   max-width: 100%;
 }
 
@@ -277,7 +276,7 @@ body {
 /* ========== MAIN CONTENT ========== */
 .main-content {
   padding: 1.5rem;
-  transition: all 0.3s ease;
+  transition: all 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
   min-height: 100vh;
   max-width: 100%;
   overflow-x: hidden;
@@ -574,7 +573,42 @@ body {
 }
 
 /* ========== RESULTS SECTION ========== */
-.results-section h3,
+/* Results Header */
+.results-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+}
+
+.results-header h3 {
+  margin: 0 !important;
+  text-align: left !important;
+  font-size: 1.3rem !important;
+  color: #2d3748;
+}
+
+.copy-results-btn {
+  background: rgba(56, 161, 105, 0.15);
+  color: #2f855a;
+  border: 1px solid rgba(56, 161, 105, 0.3);
+  padding: 0.5rem 1rem;
+  border-radius: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-size: 0.9rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.copy-results-btn:hover {
+  background: rgba(56, 161, 105, 0.25);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(56, 161, 105, 0.1);
+}
+
 .weather-section h3 {
   margin: 0 0 1rem 0;
   font-size: 1.2rem;
@@ -709,12 +743,33 @@ body {
   padding: 2rem 0;
 }
 
-.history-container h2 {
-  margin: 0 0 2rem 0;
-  font-size: 2rem;
-  font-weight: 700;
-  color: #2d3748;
-  text-align: center;
+.history-pane-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2rem;
+}
+
+.history-pane-header h2 {
+  margin: 0 !important;
+  text-align: left !important;
+  font-size: 1.8rem !important;
+}
+
+.clear-history-btn {
+  background: rgba(245, 101, 101, 0.1);
+  color: #e53e3e;
+  border: 1px solid rgba(245, 101, 101, 0.2);
+  padding: 0.5rem 1rem;
+  border-radius: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.clear-history-btn:hover {
+  background: rgba(245, 101, 101, 0.2);
+  transform: scale(1.05);
 }
 
 .no-history {
@@ -814,12 +869,62 @@ body {
 
 .welcome-message {
   text-align: center;
-  color: #718096;
-  font-style: italic;
-  padding: 2rem;
+  color: #2d3748;
+  padding: 2.5rem;
   background: rgba(255, 255, 255, 0.2);
-  border-radius: 16px;
+  border-radius: 24px;
   border: 1px solid rgba(255, 255, 255, 0.2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+
+.welcome-icon {
+  font-size: 3rem;
+  margin-bottom: 0.5rem;
+}
+
+.welcome-message h4 {
+  margin: 0;
+  font-size: 1.4rem;
+  color: #2f855a;
+}
+
+.welcome-list {
+  text-align: left;
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0;
+}
+
+.welcome-list li {
+  margin-bottom: 0.5rem;
+  font-weight: 500;
+  color: #4a5568;
+}
+
+.example-query {
+  margin-top: 1rem;
+  background: rgba(56, 161, 105, 0.1);
+  padding: 1rem;
+  border-radius: 16px;
+  width: 100%;
+}
+
+.example-query span {
+  display: block;
+  font-size: 0.8rem;
+  color: #718096;
+  margin-bottom: 0.4rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.example-query code {
+  color: #2f855a;
+  font-weight: 700;
+  font-size: 0.95rem;
 }
 
 .message {

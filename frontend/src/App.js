@@ -88,6 +88,20 @@ export default function App() {
     localStorage.setItem("ecoScanHistory", JSON.stringify(updated));
   };
 
+  const clearHistory = () => {
+    if (window.confirm("Are you sure you want to clear your scan history?")) {
+      setHistory([]);
+      localStorage.removeItem("ecoScanHistory");
+    }
+  };
+
+  const copyToClipboard = (text) => {
+    // Remove HTML tags if present for copying plain text
+    const plainText = text.replace(/<[^>]*>/g, '');
+    navigator.clipboard.writeText(plainText);
+    alert("Results copied to clipboard! 📋");
+  };
+
   // Webcam functions
   const captureFromWebcam = async () => {
     setShowWebcam(true);
@@ -205,7 +219,7 @@ export default function App() {
             initial={{ x: -300, opacity: 0 }}
             animate={{ x: 0, opacity: 1 }}
             exit={{ x: -300, opacity: 0 }}
-            transition={{ type: "spring", damping: 20, stiffness: 300 }}
+            transition={{ type: "tween", duration: 0.35, ease: "backOut" }}
           >
             <div className="sidebar-header">
               <h3>🌿 My Reminders</h3>
@@ -249,7 +263,7 @@ export default function App() {
             initial={{ x: 300, opacity: 0 }}
             animate={{ x: 0, opacity: 1 }}
             exit={{ x: 300, opacity: 0 }}
-            transition={{ type: "spring", damping: 20, stiffness: 300 }}
+            transition={{ type: "tween", duration: 0.35, ease: "backOut" }}
           >
             <div className="sidebar-header">
               <h3>☀️ Tip of the Day</h3>
@@ -347,7 +361,7 @@ export default function App() {
           saveToHistory={saveToHistory}
         />}
 
-        {tab === "history" && <HistoryScreen history={history} />}
+        {tab === "history" && <HistoryScreen history={history} clearHistory={clearHistory} />}
 
         {tab === "chat" && <EcoChat
           chatMessages={chatMessages}
@@ -495,7 +509,16 @@ function PlantCheckScreen({
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.2 }}
           >
-            <h3>🌿 AI Plant Analysis Results</h3>
+            <div className="results-header">
+              <h3>🌿 AI Plant Analysis Results</h3>
+              <button
+                className="copy-results-btn"
+                onClick={() => copyToClipboard(result)}
+                title="Copy to Clipboard"
+              >
+                📋 Copy
+              </button>
+            </div>
             <div className="analysis-result" dangerouslySetInnerHTML={{ __html: result }} />
           </motion.div>
         )}
@@ -541,7 +564,7 @@ function PlantCheckScreen({
 }
 
 // History Screen Component
-function HistoryScreen({ history }) {
+function HistoryScreen({ history, clearHistory }) {
   return (
     <motion.div
       className="history-container"
@@ -555,7 +578,14 @@ function HistoryScreen({ history }) {
         animate={{ opacity: 1, scale: 1 }}
         transition={{ delay: 0.1 }}
       >
-        <h2>📜 Scan History</h2>
+        <div className="history-pane-header">
+          <h2>📜 Scan History</h2>
+          {history.length > 0 && (
+            <button className="clear-history-btn" onClick={clearHistory}>
+              🗑️ Clear All
+            </button>
+          )}
+        </div>
         {history.length === 0 && (
           <motion.p
             className="no-history"
@@ -689,9 +719,18 @@ function EcoChat({ chatMessages, setChatMessages, isTyping, setIsTyping, fetchRe
               animate={{ opacity: 1 }}
               transition={{ delay: 0.3 }}
             >
-              <p>🌿 Hello! I'm your personal plant care assistant. You can ask me about sustainability tips or schedule watering for your plants, for example:</p>
-              <p>"Water the plants at 7:30 PM"</p>
-
+              <div className="welcome-icon">🌱</div>
+              <h4>Welcome to EcoChat!</h4>
+              <p>I'm your personal sustainability assistant. You can:</p>
+              <ul className="welcome-list">
+                <li>Ask for plant care advice 🌿</li>
+                <li>Learn about green living 🌍</li>
+                <li>Schedule watering reminders 💧</li>
+              </ul>
+              <div className="example-query">
+                <span>Try saying:</span>
+                <code>"Remind me to water the cacti in 2 hours"</code>
+              </div>
             </motion.div>
           )}
 
