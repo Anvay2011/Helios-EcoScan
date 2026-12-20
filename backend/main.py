@@ -4,7 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 from PIL import Image
-import google.generativeai as ai
+from google import genai
 import io
 import re
 import base64
@@ -60,10 +60,10 @@ scheduler = BackgroundScheduler()
 scheduler.start()
 
 # Twilio WhatsApp configuration
-TWILIO_ACCOUNT_SID = os.getenv("TWILIO_ACCOUNT_SID", "YOUR_TWILIO_ACCOUNT_SID")
-TWILIO_AUTH_TOKEN = os.getenv("TWILIO_AUTH_TOKEN", "YOUR_TWILIO_AUTH_TOKEN")
+TWILIO_ACCOUNT_SID = os.getenv("TWILIO_ACCOUNT_SID", "")
+TWILIO_AUTH_TOKEN = os.getenv("TWILIO_AUTH_TOKEN", "")
 TWILIO_WHATSAPP_FROM = os.getenv("TWILIO_WHATSAPP_FROM", "whatsapp:+14155238886")
-WHATSAPP_TO_NUMBER = os.getenv("WHATSAPP_TO_NUMBER", "whatsapp:+91XXXXXXXXXX")
+WHATSAPP_TO_NUMBER = os.getenv("WHATSAPP_TO_NUMBER", "")
 
 # Initialize Twilio client
 twilio_client = Client(TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN)
@@ -105,8 +105,9 @@ app.add_middleware(RequestLoggerMiddleware)
 
 # Gemini config
 # Gemini config
-ai.configure(api_key=os.getenv("GEMINI_API_KEY", "YOUR_GEMINI_API_KEY"))
-model = ai.GenerativeModel("gemini-2.5-flash-lite")
+# Gemini config
+client = genai.Client(api_key=os.getenv("GEMINI_API_KEY", ""))
+MODEL_ID = "gemini-2.5-flash-lite"
 # BLE soil moisture set
 esp32_mac = "68:25:DD:32:09:B6"  # Replace with your ESP32 MAC
 characteristic_uuid = "beb5483e-36e1-4688-b7f5-ea07361b26a8"
@@ -129,12 +130,15 @@ async def connect_ble():
             while True:
                 await asyncio.sleep(1)
     except Exception as e:
-        print(f"⚠️ BLE connection error: {e}")
+        print(f"⚠️ BLE connection warning: Device not found or unreachable. Continuing without soil sensors. ({e})")
 
 def start_ble_loop():
     loop = asyncio.new_event_loop()
     asyncio.set_event_loop(loop)
-    loop.run_until_complete(connect_ble())
+    try:
+        loop.run_until_complete(connect_ble())
+    except Exception as e:
+        print(f"⚠️ BLE Subsystem ignored: {e}")
 
 threading.Thread(target=start_ble_loop, daemon=True).start()
 
@@ -154,6 +158,9 @@ def get_weather_by_coordinates(api_key, lat, lon):
     except requests.exceptions.RequestException as e:
         print(f"Weather API error: {e}")
     return None
+
+if __name__ == "__main__":
+    uvicorn.run(app, host="0.0.0.0", port=8000)
 
 # Plant prompt
 def create_plant_prompt(moisture, temp, humidity, wind):
@@ -206,7 +213,7 @@ def analyze_webcam(data: WebcamRequest):
 
     if feature == "plant":
         lat, lon = 12.9716, 77.5946
-        api_key = os.getenv("OPENWEATHER_API_KEY", "YOUR_OPENWEATHER_API_KEY")
+        api_key = os.getenv("OPENWEATHER_API_KEY", "")
         weather = get_weather_by_coordinates(api_key, lat, lon)
         if not weather:
             return {"result": "Weather unavailable. Try again."}
@@ -217,7 +224,7 @@ def analyze_webcam(data: WebcamRequest):
         moisture = soil_moisture
 
         prompt = create_plant_prompt(moisture, temp, humidity, wind)
-        response = model.generate_content([image, prompt])
+        response = client.models.generate_content(model=MODEL_ID, contents=[image, prompt])
         cleaned = clean_gemini_response_html(response.text)
         return {"result": cleaned}
 
@@ -235,7 +242,7 @@ def analyze_webcam(data: WebcamRequest):
     else:
         return {"result": "Invalid feature selected."}
 
-    response = model.generate_content([image, prompt])
+    response = client.models.generate_content(model=MODEL_ID, contents=[image, prompt])
     reply = clean_response(response.text)
     return {"result": reply}
 
@@ -247,7 +254,7 @@ async def analyze_image(feature: str = Form(...), file: UploadFile = File(...)):
 
     if feature == "plant":
         lat, lon = 12.9716, 77.5946
-        api_key = os.getenv("OPENWEATHER_API_KEY", "YOUR_OPENWEATHER_API_KEY")
+        api_key = os.getenv("OPENWEATHER_API_KEY", "")
         
         # Run synchronous blocking weather fetch in a thread
         weather = await asyncio.to_thread(get_weather_by_coordinates, api_key, lat, lon)
@@ -260,8 +267,8 @@ async def analyze_image(feature: str = Form(...), file: UploadFile = File(...)):
         moisture = soil_moisture
 
         prompt = create_plant_prompt(moisture, temp, humidity, wind)
-        # Run blocking model generation in a thread
-        response = await asyncio.to_thread(model.generate_content, [image, prompt])
+        # Run async model generation
+        response = await client.aio.models.generate_content(model=MODEL_ID, contents=[image, prompt])
         cleaned = clean_gemini_response_html(response.text)
         return {"result": cleaned}
 
@@ -279,8 +286,8 @@ async def analyze_image(feature: str = Form(...), file: UploadFile = File(...)):
     else:
         return {"result": "Invalid feature selected."}
 
-    # Run blocking model generation in a thread
-    response = await asyncio.to_thread(model.generate_content, [image, prompt])
+    # Run async model generation
+    response = await client.aio.models.generate_content(model=MODEL_ID, contents=[image, prompt])
     reply = clean_response(response.text)
     return {"result": reply}
 
@@ -288,7 +295,7 @@ async def analyze_image(feature: str = Form(...), file: UploadFile = File(...)):
 @app.get("/weather/")
 def get_weather_data():
     lat, lon = 12.9716, 77.5946
-    api_key = os.getenv("OPENWEATHER_API_KEY", "YOUR_OPENWEATHER_API_KEY")
+    api_key = os.getenv("OPENWEATHER_API_KEY", "")
     weather = get_weather_by_coordinates(api_key, lat, lon)
 
     if not weather:
@@ -425,7 +432,7 @@ def chat(data: ChatRequest):
         f"Question: {message}"
     )
 
-    response = model.generate_content(prompt)
+    response = client.models.generate_content(model=MODEL_ID, contents=prompt)
     reply = clean_response(response.text)
 
     return {"result": reply, "scheduled": False}
@@ -605,7 +612,7 @@ def generate_weather_tip(weather_data):
 def get_daily_tip():
     """Get weather-based daily plant care tip"""
     lat, lon = 12.9716, 77.5946
-    api_key = os.getenv("OPENWEATHER_API_KEY", "YOUR_OPENWEATHER_API_KEY")
+    api_key = os.getenv("OPENWEATHER_API_KEY", "")
     weather = get_weather_by_coordinates(api_key, lat, lon)
     
     if not weather:
