@@ -3,6 +3,20 @@ import { motion, AnimatePresence } from 'framer-motion';
 import axios from 'axios';
 import './App.css';
 
+const API = process.env.REACT_APP_API_URL || "http://localhost:8000";
+
+// Results are plain text. Scans saved by older versions still contain <br>.
+const toPlainText = (text) => (text || "").replace(/<br\s*\/?>/gi, "\n");
+
+const copyToClipboard = async (text) => {
+  try {
+    await navigator.clipboard.writeText(toPlainText(text));
+    alert("Results copied to clipboard! 📋");
+  } catch (err) {
+    alert("Could not copy. Select the text and copy it by hand.");
+  }
+};
+
 export default function App() {
   const [selectedFile, setSelectedFile] = useState(null);
   const [feature, setFeature] = useState("plant");
@@ -48,7 +62,7 @@ export default function App() {
 
   const fetchWeatherData = async () => {
     try {
-      const res = await axios.get("http://localhost:8000/weather/");
+      const res = await axios.get(`${API}/weather/`);
       setWeatherData(res.data);
     } catch (error) {
       console.error("Failed to fetch weather:", error);
@@ -57,7 +71,7 @@ export default function App() {
 
   const fetchReminders = async () => {
     try {
-      const res = await axios.get("http://localhost:8000/get-reminders");
+      const res = await axios.get(`${API}/get-reminders`);
       setReminders(res.data.reminders);
     } catch (error) {
       console.error("Failed to fetch reminders:", error);
@@ -66,8 +80,8 @@ export default function App() {
 
   const fetchDailyTip = async () => {
     try {
-      const res = await axios.get("http://localhost:8000/get-daily-tip");
-      setDailyTip(res.data);
+      const res = await axios.get(`${API}/get-daily-tip`);
+      setDailyTip(res.data.error ? null : res.data);
     } catch (error) {
       console.error("Failed to fetch daily tip:", error);
     }
@@ -75,7 +89,7 @@ export default function App() {
 
   const deleteReminder = async (reminderId) => {
     try {
-      await axios.delete(`http://localhost:8000/delete-reminder/${reminderId}`);
+      await axios.delete(`${API}/delete-reminder/${reminderId}`);
       setReminders(reminders.filter(r => r.id !== reminderId));
     } catch (error) {
       console.error("Failed to delete reminder:", error);
@@ -93,13 +107,6 @@ export default function App() {
       setHistory([]);
       localStorage.removeItem("ecoScanHistory");
     }
-  };
-
-  const copyToClipboard = (text) => {
-    // Remove HTML tags if present for copying plain text
-    const plainText = text.replace(/<[^>]*>/g, '');
-    navigator.clipboard.writeText(plainText);
-    alert("Results copied to clipboard! 📋");
   };
 
   // Webcam functions
@@ -132,11 +139,14 @@ export default function App() {
     ctx.drawImage(videoRef.current, 0, 0);
     const dataUrl = canvas.toDataURL("image/jpeg");
 
+    // Turn the camera off now: the video element disappears on the next render.
+    videoRef.current.srcObject?.getTracks().forEach(track => track.stop());
+
     setCapturePreview(dataUrl);
     setShowWebcam(false);
 
     try {
-      const res = await axios.post("http://localhost:8000/capture/", {
+      const res = await axios.post(`${API}/capture/`, {
         image: dataUrl,
         feature: feature
       });
@@ -148,10 +158,6 @@ export default function App() {
     }
 
     setLoadingCapture(false);
-
-    if (videoRef.current && videoRef.current.srcObject) {
-      videoRef.current.srcObject.getTracks().forEach(track => track.stop());
-    }
   };
 
   const handleFileChange = (e) => {
@@ -174,7 +180,7 @@ export default function App() {
     formData.append("feature", feature);
 
     try {
-      const res = await axios.post('http://localhost:8000/analyze/', formData, {
+      const res = await axios.post(`${API}/analyze/`, formData, {
         headers: { 'Content-Type': 'multipart/form-data' }
       });
 
@@ -272,6 +278,7 @@ export default function App() {
                 <button onClick={() => setShowTip(false)}>✕</button>
               </div>
             </div>
+            {!dailyTip && <p className="no-reminders">No weather yet. Is the OpenWeather key set?</p>}
             {dailyTip && (
               <motion.div
                 className="tip-content"
@@ -519,7 +526,7 @@ function PlantCheckScreen({
                 📋 Copy
               </button>
             </div>
-            <div className="analysis-result" dangerouslySetInnerHTML={{ __html: result }} />
+            <div className="analysis-result">{toPlainText(result)}</div>
           </motion.div>
         )}
 
@@ -546,7 +553,7 @@ function PlantCheckScreen({
               <div className="weather-row">
                 <div className="weather-item">
                   <span className="weather-label">Soil Moisture</span>
-                  <span className="weather-value">{weatherData.moisture}</span>
+                  <span className="weather-value">{weatherData.moisture ?? "No sensor"}</span>
                 </div>
               </div>
               <div className={`weather-item recommendation ${weatherData.recommendation.includes('overwatered') ? 'warning' :
@@ -609,7 +616,7 @@ function HistoryScreen({ history, clearHistory }) {
                 <span className="history-date">{h.date}</span>
                 <span className="history-feature">{h.feature}</span>
               </div>
-              <div className="history-result" dangerouslySetInnerHTML={{ __html: h.result }} />
+              <div className="history-result">{toPlainText(h.result)}</div>
             </motion.div>
           ))}
         </div>
@@ -664,7 +671,7 @@ function EcoChat({ chatMessages, setChatMessages, isTyping, setIsTyping, fetchRe
     setIsTyping(true);
 
     try {
-      const res = await axios.post('http://localhost:8000/chat/', {
+      const res = await axios.post(`${API}/chat/`, {
         message: input
       });
 

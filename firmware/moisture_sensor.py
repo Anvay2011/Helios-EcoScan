@@ -1,10 +1,16 @@
+"""Earlier version of EcoScan: moisture over USB serial, a webcam and a Tk window.
+
+The current version is ../backend with ../frontend. To run this one:
+pip install pyserial opencv-python google-genai pillow requests python-dotenv
+"""
+
 import os
 from dotenv import load_dotenv
 load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env"))
 import serial
 import threading
 import cv2
-import google.generativeai as ai
+from google import genai
 from PIL import Image
 import tkinter as tk
 import requests
@@ -82,8 +88,8 @@ def read_serial_loop():
         print(f"Serial error: {e}")
 
 
-ai.configure(api_key=os.environ.get("GEMINI_API_KEY", ""))
-model = ai.GenerativeModel("gemini-2.5-pro")
+client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+MODEL_ID = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
 
 
 cam = cv2.VideoCapture(0)
@@ -91,7 +97,7 @@ cam = cv2.VideoCapture(0)
 
 display = tk.Tk()
 display.geometry("500x250")
-display.title("Gemini 1.5")
+display.title("EcoScan")
 
 label = tk.Label(
     display,
@@ -128,7 +134,7 @@ def process_image_thread():
                     f"* **Soil Moisture:**\n* **Temperature:**\n* **Humidity:**\n* **Wind Speed:**\n"
                     f"* **Frequency of Watering:**\n* **Soil Type:**\n* **Tips:**\n* **Disease:**"
                 )
-                response = model.generate_content([img_ans, prompt])
+                response = client.models.generate_content(model=MODEL_ID, contents=[img_ans, prompt])
                 print("\nGemini Response:\n")
                 pretty_print_response(response.text)
                 label.config(text=response.text[:500] + "..." if len(response.text) > 500 else response.text)

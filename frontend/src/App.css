@@ -623,6 +623,7 @@ body {
 }
 
 .analysis-result {
+  white-space: pre-line;
   background: rgba(255, 255, 255, 0.4);
   padding: 1.5rem;
   border-radius: 16px;
@@ -825,6 +826,7 @@ body {
 }
 
 .history-result {
+  white-space: pre-line;
   font-weight: 500;
   line-height: 1.6;
   color: #2d3748;
