@@ -2,9 +2,8 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import axios from 'axios';
 import App from './App';
 
-jest.mock('axios', () => ({
-  __esModule: true,
-  default: { get: jest.fn(), post: jest.fn(), delete: jest.fn() },
+vi.mock('axios', () => ({
+  default: { get: vi.fn(), post: vi.fn(), delete: vi.fn() },
 }));
 
 beforeEach(() => {

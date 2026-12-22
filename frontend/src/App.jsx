@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import axios from 'axios';
 import './App.css';
 
-const API = process.env.REACT_APP_API_URL || "http://localhost:8000";
+const API = import.meta.env.REACT_APP_API_URL || "http://localhost:8000";
 
 // Results are plain text. Scans saved by older versions still contain <br>.
 const toPlainText = (text) => (text || "").replace(/<br\s*\/?>/gi, "\n");

@@ -1,6 +1,6 @@
 # EcoScan frontend
 
-The React app for [EcoScan](../README.md). It needs the backend running.
+The React app for [EcoScan](../README.md). It is built with Vite, needs Node 22.12 or newer (or 20.19+), and needs the backend running.
 
 ```bash
 npm install

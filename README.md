@@ -1,5 +1,7 @@
 # EcoScan: smart plant-care assistant
 
+[![Tests](https://github.com/Anvay2011/Helios-EcoScan/actions/workflows/tests.yml/badge.svg)](https://github.com/Anvay2011/Helios-EcoScan/actions/workflows/tests.yml)
+
 ![EcoScan scan history](docs/images/scan_history.jpg)
 
 EcoScan helps you look after your plants. Photograph a plant and Google Gemini checks its health. It combines live soil moisture from a Bluetooth sensor with today's weather to tell you whether to water. You can set reminders in plain language ("water the plant at 7 pm") and get them on WhatsApp.
