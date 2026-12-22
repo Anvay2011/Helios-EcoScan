@@ -51,7 +51,7 @@ Endpoints and data flow: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 1. `cd backend && pip install -r requirements.txt`
 2. Copy `.env.example` to `.env` and add your own keys. Photo checks and chat need Gemini, and weather needs OpenWeather. Twilio (WhatsApp) and the moisture sensor are optional.
 3. `python main.py`, then open http://localhost:8000/docs to see the API
-4. In another terminal: `cd frontend && npm install && npm start`
+4. In another terminal: `cd frontend && npm install && npm start` (Node 22.12 or newer)
 5. Flash `firmware/esp_bleutooth_moisture/esp_bleutooth_moisture.ino` to an ESP32 with an analog soil-moisture sensor on pin 13. Use the ESP32 board package **3.x**: version 4.0 removed the `BLEDevice.h` library this sketch uses. Then put the board's Bluetooth address in `ESP32_MAC_ADDRESS`.
 
 Tests: `python -m unittest` in `backend/`, `npm test` in `frontend/`.
