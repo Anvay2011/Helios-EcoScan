@@ -22,6 +22,7 @@ class MyServerCallbacks : public BLEServerCallbacks {
   void onDisconnect(BLEServer* pServer) {
     deviceConnected = false;
     Serial.println("❌ Device disconnected");
+    pServer->getAdvertising()->start();  // Let the backend find the sensor again
   }
 };
 
@@ -63,6 +64,6 @@ void loop() {
     pCharacteristic->setValue(msg.c_str());  // Send message
     pCharacteristic->notify();               // Notify client (Python)
     Serial.println("📤 Sent: " + msg);
-    delay(1000);  // Send every 2 seconds
   }
+  delay(1000);  // One reading a second
 }

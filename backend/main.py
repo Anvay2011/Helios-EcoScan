@@ -241,7 +241,7 @@ def build_prompt(feature: str) -> Optional[str]:
         )
     if feature == "product":
         return (
-            "Give me exactly 3 points:\n"
+            "Give me exactly 2 points:\n"
             "1. Sustainable? (Yes/No) (explain in 15 words)\n"
             "2. Better Alternative (max 20 words)\n"
         )

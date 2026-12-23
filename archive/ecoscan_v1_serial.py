@@ -1,6 +1,8 @@
 """Earlier version of EcoScan: moisture over USB serial, a webcam and a Tk window.
 
-The current version is ../backend with ../frontend. To run this one:
+Kept for the record. The current version is ../backend with ../frontend.
+It was written for our Windows laptop: the ESP32 must be on COM3, and it stops
+at once if GEMINI_API_KEY is not set. To run it:
 pip install pyserial opencv-python google-genai pillow requests python-dotenv
 """
 

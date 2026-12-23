@@ -21,7 +21,8 @@ The image is sent to Gemini together with the current soil moisture, temperature
 
 - ESP32 reads an analog soil-moisture sensor and sends the raw value once a second as a Bluetooth LE notification.
 - The backend connects with `bleak` in a background thread and keeps the latest value. It reconnects if the link drops, and shows no reading while disconnected.
-- `firmware/moisture_sensor.py` is the earlier USB-serial version.
+- When the link drops, the ESP32 starts advertising again so the backend can find it.
+- `archive/ecoscan_v1_serial.py` is the first version, which read the sensor over a USB cable on Windows.
 
 ## Reminders
 
