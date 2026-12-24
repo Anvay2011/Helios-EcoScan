@@ -8,7 +8,7 @@ EcoScan helps you look after your plants. Photograph a plant and Google Gemini c
 
 **Special mention, Helios, National Public School Koramangala (2025).**
 
-▶️ **[Watch the demo video](media/ecoscan_demo.mp4)**
+▶️ **[Watch the demo video](https://youtu.be/BdKZwno7p0A)** ([file](media/ecoscan_demo.mp4))
 
 > Built July 2025, improved until early 2026. Published to GitHub in December 2026.
 
